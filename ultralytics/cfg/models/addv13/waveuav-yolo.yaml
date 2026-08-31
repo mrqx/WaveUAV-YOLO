@@ -1,0 +1,49 @@
+nc: 80 # number of classes
+scales: # model compound scaling constants
+  n: [0.50, 0.25, 1024]   # Nano
+  s: [0.50, 0.50, 1024]   # Small
+  l: [1.00, 1.00, 512]    # Large
+  x: [1.00, 1.50, 512]    # Extra Large
+
+backbone:
+  # [from, repeats, module, args]
+  - [-1, 1, Conv,  [64, 3, 2]] # 0-P1/2
+  - [-1, 1, Conv,  [128, 3, 2, 1, 2]] # 1-P2/4
+  - [-1, 2, C2f_AMSB,  [256, False]]
+  - [-1, 1, WHFD,  [256]]             
+  - [-1, 2, C2f_AMSB,  [512, False]]
+  - [-1, 1, WHFD,  [512]]             
+  - [-1, 4, A2C2f, [512, True, 4]]
+  - [-1, 1, WHFD,  [1024]]            
+  - [-1, 4, A2C2f, [1024, True, 1]] # 8
+
+head:
+  - [[4, 6, 8], 2, HyperACE, [512, 8, True, True, 0.5, 1, "both"]]
+  - [-1, 1, nn.Upsample, [None, 2, "nearest"]]
+  - [ 9, 1, DownsampleConv, []]
+  - [[6, 9], 1, FullPAD_Tunnel, []]  # 12     
+  - [[4, 10], 1, FullPAD_Tunnel, []]  # 13    
+  - [[8, 11], 1, FullPAD_Tunnel, []] # 14 
+  
+  - [-1, 1, nn.Upsample, [None, 2, "nearest"]]
+  - [[-1, 12], 1, FFM_Concat, []]             # 16 ✨ 消融 3: 替换原生 Concat
+  - [-1, 2, C2f_AMSB, [512, True]] # 17
+  - [[-1, 9], 1, FullPAD_Tunnel, []]  # 18
+
+  - [17, 1, nn.Upsample, [None, 2, "nearest"]]
+  - [[-1, 13], 1, FFM_Concat, []]             # 20 ✨ 消融 3: 替换原生 Concat
+  - [-1, 2, C2f_AMSB, [256, True]] # 21
+  - [10, 1, Conv, [256, 1, 1]]
+  - [[21, 22], 1, CSFM_Fusion, []]        # 23 ✨ 消融 3: 替换 FullPAD_Tunnel
+  
+  - [-1, 1, WHFD, [256]]              
+  - [[-1, 18], 1, FFM_Concat, []]             # 25 ✨ 消融 3: 替换原生 Concat
+  - [-1, 2, C2f_AMSB, [512, True]] # 26
+  - [[-1, 9], 1, CSFM_Fusion, []]         # 27 ✨ 消融 3: 替换 FullPAD_Tunnel
+
+  - [26, 1, WHFD, [512]]              
+  - [[-1, 14], 1, FFM_Concat, []]             # 29 ✨ 消融 3: 替换原生 Concat
+  - [-1, 2, C2f_AMSB, [1024,True]] # 30 
+  - [[-1, 11], 1, FullPAD_Tunnel, []]  # 31 (P5 保留官方融合)
+  
+  - [[23, 27, 31], 1, Detect, [nc]] # Detect(P3, P4, P5) ✅ 索引与原版绝对一致！

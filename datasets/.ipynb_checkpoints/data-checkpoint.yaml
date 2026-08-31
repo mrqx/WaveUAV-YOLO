@@ -1,0 +1,13 @@
+# dataset path
+path: E:/CSDN_yolo/YOLOv13_AIguai/datasets/data_name
+train: images/train
+val: images/val
+test: images/test
+
+# number of classes
+nc: 1
+
+# class names
+names: ['A']
+
+#names: ['crazing', 'patches', 'inclusion', 'pitted_surface', 'rolled-in_scale', 'scratches']

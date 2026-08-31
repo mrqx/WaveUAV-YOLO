@@ -1,0 +1,11 @@
+# UAVDT Dataset 配置文件
+
+path: /root/YOLOv13_AIguai/datasets/UAVDT/UAVDT
+train: UAVDT-train/images
+val: UAVDT-test/images    # 👈 把这里从 UAVDT-val 改成 UAVDT-test
+test: UAVDT-test/images
+
+names:
+  0: car
+  1: truck
+  2: bus
